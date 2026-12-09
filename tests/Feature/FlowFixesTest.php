@@ -223,4 +223,15 @@ class FlowFixesTest extends TestCase
             ->assertSuccessful();
         $this->assertDatabaseCount('attendance_records', 0);
     }
+
+    public function test_dashboard_has_start_attendance_button(): void
+    {
+        $this->oneEmployeePerBidang();
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertSee('id="startAttendanceBtn"', false)
+            ->assertSee('Mulai Absen');
+    }
 }

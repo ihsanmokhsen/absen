@@ -17,10 +17,15 @@
             <div class="text-secondary">Bidang: {{ $bidangOptions[0] ?? '-' }}</div>
         @endunless
     </div>
-    <form class="d-flex flex-column flex-sm-row gap-2 no-print" method="GET" action="{{ route('dashboard') }}" id="activeDateForm">
-        <input class="form-control" type="date" name="date" value="{{ $date }}" max="{{ \App\Support\AttendanceMeta::defaultDate() }}" onchange="this.form.submit()" aria-label="Tanggal aktif">
-        <div class="small text-secondary align-self-sm-center text-nowrap">Otomatis diterapkan</div>
-    </form>
+    <div class="d-flex flex-column gap-2 no-print">
+        <form class="d-flex flex-column flex-sm-row gap-2" method="GET" action="{{ route('dashboard') }}" id="activeDateForm">
+            <input class="form-control" type="date" name="date" value="{{ $date }}" max="{{ \App\Support\AttendanceMeta::defaultDate() }}" onchange="this.form.submit()" aria-label="Tanggal aktif">
+            <div class="small text-secondary align-self-sm-center text-nowrap">Otomatis diterapkan</div>
+        </form>
+        @if ($quickSections->sum(fn ($section) => $section['employees']->count()) > 0)
+            <button class="btn btn-primary btn-lg" type="button" id="startAttendanceBtn">Mulai Absen</button>
+        @endif
+    </div>
 </div>
 
 @include('partials.past-incomplete-warning')
@@ -53,34 +58,11 @@
         @endif
     </div>
 
-    <div class="row g-3 mb-3">
-        <div class="col-md-4">
-            <div class="border rounded p-3 bg-light">
-                <div class="stat-label">Jumlah</div>
-                <div class="stat-value" data-live-total>{{ $totalActive }}</div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="border rounded p-3 bg-light">
-                <div class="stat-label">Hadir</div>
-                <div class="stat-value" data-live-hadir>{{ $hadir }}</div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="border rounded p-3 bg-light">
-                <div class="stat-label">Kurang</div>
-                <div class="stat-value" data-live-kurang>{{ $kurang }}</div>
-            </div>
-        </div>
-    </div>
-
     <div class="table-responsive">
         <table class="table table-bordered text-center align-middle mb-3">
             <thead>
                 <tr>
                     <th>Jumlah</th>
-                    <th>Hadir</th>
-                    <th>Kurang</th>
                     @foreach ($absenceStatuses as $status)
                         <th>{{ $statusOptions[$status] }}</th>
                     @endforeach
@@ -89,8 +71,6 @@
             <tbody>
                 <tr>
                     <td data-live-total>{{ $totalActive }}</td>
-                    <td data-live-hadir>{{ $hadir }}</td>
-                    <td data-live-kurang>{{ $kurang }}</td>
                     @foreach ($absenceStatuses as $status)
                         <td data-live-count="{{ $status }}">{{ $counts[$status] ?? 0 }}</td>
                     @endforeach
@@ -347,16 +327,12 @@
             const radios = allStatusRadios();
             const counts = totals(radios);
             const total = groups(radios).length;
-            const hadir = counts.HADIR || 0;
-            const kurang = Math.max(total - hadir, 0);
             const details = absenceStatusOrder
                 .filter((status) => (counts[status] || 0) > 0)
                 .map((status) => `${statusLabels[status]}: ${counts[status] || 0}`)
                 .join(', ') || '-';
 
             setText('[data-live-total]', total);
-            setText('[data-live-hadir]', hadir);
-            setText('[data-live-kurang]', kurang);
             setText('[data-live-details]', details);
 
             absenceStatusOrder.forEach((status) => {
@@ -609,6 +585,33 @@
         };
 
         search?.addEventListener('input', filterRows);
+
+        // Tombol "Mulai Absen": langsung ke pegawai pertama di daftar input cepat.
+        document.getElementById('startAttendanceBtn')?.addEventListener('click', () => {
+            if (search && search.value !== '') {
+                search.value = '';
+                filterRows();
+            }
+
+            const firstRow = document.querySelector('.quick-attendance-row');
+
+            if (!firstRow) {
+                return;
+            }
+
+            const section = firstRow.closest('.quick-bidang-section');
+
+            if (section && sectionBodyFor(section)?.classList.contains('is-collapsed')) {
+                setSectionCollapsed(section, false);
+            }
+
+            firstRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            firstRow.classList.remove('row-pulse');
+            void firstRow.offsetWidth;
+            firstRow.classList.add('row-pulse');
+            firstRow.querySelector('input[type="radio"]:checked:not(:disabled), input[type="radio"]:not(:disabled)')
+                ?.focus({ preventScroll: true });
+        });
         filterRows();
         updateDashboardClock();
         window.setInterval(updateDashboardClock, 1000);
