@@ -487,6 +487,7 @@
                             <span class="badge text-bg-light ms-1">{{ auth()->user()->bidang }}</span>
                         @endunless
                     </span>
+                    <a class="btn btn-sm btn-outline-light" href="{{ route('password.edit') }}">Ganti Password</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="btn btn-sm btn-outline-light" type="submit">Keluar</button>

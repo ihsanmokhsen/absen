@@ -18,6 +18,8 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/ganti-password', [AuthController::class, 'editPassword'])->name('password.edit');
+    Route::put('/ganti-password', [AuthController::class, 'updatePassword'])->name('password.update');
 
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/absensi', [AttendanceController::class, 'index'])->name('attendance.index');
