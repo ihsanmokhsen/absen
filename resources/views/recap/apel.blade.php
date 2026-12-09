@@ -94,14 +94,23 @@
         border-bottom: 1px solid #182230;
     }
 
-    .apel-names {
-        display: block;
-        font-size: 0.74rem;
-        font-weight: 500;
-        color: #475569;
-        text-align: left;
-        line-height: 1.3;
-        margin-top: 0.15rem;
+    .apel-card {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .apel-notes {
+        margin-top: auto;
+        border-top: 1px solid #182230;
+        background: #f8fafc;
+        padding: 0.4rem 0.75rem;
+        font-size: 0.78rem;
+        line-height: 1.35;
+        color: #334155;
+    }
+
+    .apel-notes > div + div {
+        margin-top: 0.2rem;
     }
 
     .apel-zero {
@@ -138,8 +147,9 @@
             font-size: 0.92rem;
         }
 
-        .apel-names {
-            font-size: 0.7rem;
+        .apel-notes {
+            padding: 0.35rem 0.45rem;
+            font-size: 0.72rem;
         }
     }
 
@@ -163,7 +173,8 @@
             padding: 1.2mm 1.5mm;
         }
 
-        .apel-names {
+        .apel-notes {
+            padding: 1.2mm 1.5mm;
             font-size: 7pt;
         }
     }
@@ -241,16 +252,18 @@
                                     @endif
                                 </td>
                             </tr>
-                            @if (! $isTotal && $count > 0)
-                                <tr>
-                                    <td colspan="3" class="pt-0">
-                                        <span class="apel-names">{{ implode(', ', $section['names'][$status]) }}</span>
-                                    </td>
-                                </tr>
-                            @endif
                         @endforeach
                     </tbody>
                 </table>
+                {{-- Nama ditaruh di bawah tabel agar baris antar kotak tetap sejajar. --}}
+                @php($noted = $isTotal ? [] : array_filter($section['names']))
+                @if ($noted !== [])
+                    <div class="apel-notes">
+                        @foreach ($noted as $status => $names)
+                            <div><strong>{{ $statusLabels[$status] }}:</strong> {{ implode(', ', $names) }}</div>
+                        @endforeach
+                    </div>
+                @endif
             </section>
         @endforeach
     </div>
