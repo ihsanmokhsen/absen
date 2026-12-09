@@ -158,7 +158,7 @@
                                 @foreach ($insights['attention_rows'] as $row)
                                     <tr>
                                         <td class="text-center">{{ $loop->iteration }}</td>
-                                        <td class="fw-semibold">{{ $row['employee']->displayName() }}</td>
+                                        <td class="fw-semibold">{{ $row['employee']->displayName() }} @unless ($row['employee']->is_active) <span class="badge text-bg-secondary ms-1">Nonaktif</span>@endunless</td>
                                         <td>{{ $row['employee']->bidang }}</td>
                                         <td class="text-center fw-bold">{{ $row['without_news'] }}</td>
                                         <td class="text-center">{{ $row['counts']['IZIN_PAGI'] ?? 0 }}</td>
@@ -224,7 +224,7 @@
                     <tr>
                         <td class="text-center">{{ $loop->iteration }}</td>
                         <td>
-                            <span class="fw-semibold">{{ $row['employee']->displayName() }}</span>
+                            <span class="fw-semibold">{{ $row['employee']->displayName() }}</span> @unless ($row['employee']->is_active) <span class="badge text-bg-secondary ms-1">Nonaktif</span>@endunless
                         </td>
                         <td>{{ $row['employee']->bidang }}</td>
                         <td class="text-center">{{ $row['submitted_days'] }}</td>

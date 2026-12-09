@@ -45,25 +45,25 @@ class MonthlyRecapController extends Controller
         $bidangOrder = collect(AttendanceMeta::bidang())
             ->map(fn (string $bidang, int $index) => "WHEN bidang = '".str_replace("'", "''", $bidang)."' THEN ".$index)
             ->implode(' ');
-        $employees = Employee::active()
+        // Hanya tanggal yang lengkap 5 bidang yang dihitung, sehingga setiap record pada tanggal itu
+        // pasti sudah disubmit. Record tidak lagi dicocokkan dengan bidang/status aktif pegawai saat ini,
+        // agar rekap bulan lalu tidak berubah ketika pegawai dinonaktifkan atau pindah bidang.
+        $countsByEmployee = AttendanceRecord::query()
+            ->select('employee_id', 'status', DB::raw('COUNT(*) as total'))
+            ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
+            ->whereIn('attendance_date', $completeDates)
+            ->groupBy('employee_id', 'status')
+            ->get()
+            ->groupBy('employee_id');
+        $employees = Employee::query()
+            ->where(fn ($query) => $query
+                ->where('is_active', true)
+                ->orWhereIn('id', $countsByEmployee->keys()))
             ->orderByRaw('CASE '.$bidangOrder.' ELSE '.count(AttendanceMeta::bidang()).' END')
             ->orderByRaw('sort_order is null')
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
-        $countsByEmployee = AttendanceRecord::query()
-            ->join('employees', 'employees.id', '=', 'attendance_records.employee_id')
-            ->join('attendance_submissions', function ($join): void {
-                $join->on('attendance_submissions.bidang', '=', 'employees.bidang')
-                    ->on('attendance_submissions.attendance_date', '=', 'attendance_records.attendance_date');
-            })
-            ->select('attendance_records.employee_id', 'attendance_records.status', DB::raw('COUNT(*) as total'))
-            ->whereBetween('attendance_records.attendance_date', [$start->toDateString(), $end->toDateString()])
-            ->whereIn('attendance_records.attendance_date', $completeDates)
-            ->where('employees.is_active', true)
-            ->groupBy('attendance_records.employee_id', 'attendance_records.status')
-            ->get()
-            ->groupBy('employee_id');
 
         $rows = $employees->map(function (Employee $employee) use ($countsByEmployee, $statusOptions, $submittedDaysByBidang) {
             $counts = array_fill_keys(array_keys($statusOptions), 0);

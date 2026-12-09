@@ -31,6 +31,17 @@
                 <span class="badge text-bg-primary">Live</span>
             </div>
             <div class="text-secondary">Apel Pagi Hari/Tanggal: {{ $formattedDate }}</div>
+            @php
+                $submittedCount = $submissions->count();
+                $bidangCount = count($bidangOptions);
+            @endphp
+            @if ($submittedCount < $bidangCount)
+                <div class="small text-warning-emphasis mt-1" data-submit-progress>
+                    {{ $submittedCount }} dari {{ $bidangCount }} bidang sudah submit. Angka untuk bidang yang belum submit masih pratinjau dari pilihan di form dan belum tersimpan.
+                </div>
+            @else
+                <div class="small text-success mt-1" data-submit-progress>Semua bidang sudah submit. Angka di bawah sesuai data tersimpan.</div>
+            @endif
         </div>
         @if ($isAdminView)
             <a class="btn btn-sm btn-outline-primary align-self-start no-print" href="{{ route('recap.index', ['date' => $date]) }}">Buka Rekap Cetak</a>

@@ -173,21 +173,35 @@ class AttendanceController extends Controller
         }
 
         DB::transaction(function () use ($employees, $validated, $date): void {
+            $existingRecords = AttendanceRecord::query()
+                ->whereDate('attendance_date', $date)
+                ->whereIn('employee_id', $employees->pluck('id'))
+                ->get()
+                ->keyBy('employee_id');
+
             foreach ($employees as $employee) {
-                AttendanceRecord::updateOrCreate(
-                    [
-                        'employee_id' => $employee->id,
-                        'attendance_date' => $date,
-                    ],
-                    [
-                        'status' => $validated['status'][$employee->id],
-                        'note' => null,
-                    ],
-                );
+                $status = $validated['status'][$employee->id];
+                $existing = $existingRecords->get($employee->id);
+
+                if ($existing) {
+                    // Keterangan dari bidang tetap disimpan selama statusnya tidak diubah admin.
+                    if ($existing->status !== $status) {
+                        $existing->update(['status' => $status, 'note' => null]);
+                    }
+
+                    continue;
+                }
+
+                AttendanceRecord::create([
+                    'employee_id' => $employee->id,
+                    'attendance_date' => $date,
+                    'status' => $status,
+                ]);
             }
 
+            // Bidang yang sudah submit sendiri tetap tercatat atas nama pengirim aslinya.
             foreach (AttendanceMeta::bidang() as $bidang) {
-                AttendanceSubmission::updateOrCreate(
+                AttendanceSubmission::firstOrCreate(
                     [
                         'bidang' => $bidang,
                         'attendance_date' => $date,
