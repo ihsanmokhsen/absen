@@ -234,4 +234,43 @@ class FlowFixesTest extends TestCase
             ->assertSee('id="startAttendanceBtn"', false)
             ->assertSee('Mulai Absen');
     }
+
+    public function test_monthly_recap_shows_per_date_employee_and_absence_totals(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $employees = $this->oneEmployeePerBidang();
+        $extra = Employee::create(['name' => 'Pegawai Tambahan', 'bidang' => 'ASET 1', 'is_active' => true]);
+
+        $submit = function (string $date, array $overrides) use ($admin, $employees, $extra): void {
+            $status = collect($employees)->mapWithKeys(fn (Employee $e) => [$e->id => 'HADIR'])->all();
+            $status[$extra->id] = 'HADIR';
+
+            $this->actingAs($admin)->post(route('attendance.store-all'), [
+                'attendance_date' => $date,
+                'status' => array_replace($status, $overrides),
+            ])->assertSessionHasNoErrors();
+        };
+
+        $submit('2026-07-06', [$employees['SEKRETARIAT']->id => 'SAKIT', $extra->id => 'CUTI']);
+        $submit('2026-07-07', [$employees['ASET 2']->id => 'TERLAMBAT']);
+
+        $response = $this->actingAs($admin)
+            ->get(route('monthly-recap.index', ['month' => '2026-07']))
+            ->assertOk()
+            ->assertSee('Rekap per Tanggal')
+            ->assertSee('Total Keterangan');
+
+        $daily = $response->viewData('dailyRows')->keyBy('date');
+        $this->assertSame(6, $daily['2026-07-06']['employees']);
+        $this->assertSame(1, $daily['2026-07-06']['counts']['SAKIT']);
+        $this->assertSame(1, $daily['2026-07-06']['counts']['CUTI']);
+        $this->assertSame(2, $daily['2026-07-06']['absence_total']);
+        $this->assertSame(1, $daily['2026-07-07']['absence_total']);
+
+        $csv = $this->actingAs($admin)
+            ->get(route('monthly-recap.index', ['month' => '2026-07', 'export' => 'csv']))
+            ->streamedContent();
+        $this->assertStringContainsString('REKAP PER TANGGAL', $csv);
+        $this->assertStringContainsString('2026-07-06,6,1,0,1,0,0,0,2', $csv);
+    }
 }

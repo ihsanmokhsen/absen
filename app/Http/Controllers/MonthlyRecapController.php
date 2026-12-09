@@ -119,8 +119,39 @@ class MonthlyRecapController extends Controller
             'attention_rows' => $attentionRows,
         ];
 
+        // Rekap per tanggal: jumlah pegawai yang tercatat dan jumlah tiap keterangan pada tanggal itu.
+        $dailyCounts = AttendanceRecord::query()
+            ->select('attendance_date', 'status', DB::raw('COUNT(*) as total'))
+            ->whereIn('attendance_date', $completeDates)
+            ->groupBy('attendance_date', 'status')
+            ->get()
+            ->groupBy(fn ($item) => substr((string) $item->getRawOriginal('attendance_date'), 0, 10));
+        $dailyRows = $completeDates
+            ->sort()
+            ->values()
+            ->map(function (string $date) use ($dailyCounts, $absenceStatuses): array {
+                $counts = array_fill_keys($absenceStatuses, 0);
+                $employees = 0;
+
+                foreach ($dailyCounts->get($date, collect()) as $item) {
+                    $employees += (int) $item->total;
+
+                    if (array_key_exists($item->status, $counts)) {
+                        $counts[$item->status] = (int) $item->total;
+                    }
+                }
+
+                return [
+                    'date' => $date,
+                    'label' => CarbonImmutable::parse($date)->locale('id')->translatedFormat('D, d M'),
+                    'employees' => $employees,
+                    'counts' => $counts,
+                    'absence_total' => array_sum($counts),
+                ];
+            });
+
         if (($validated['export'] ?? null) === 'csv') {
-            return $this->exportCsv($rows, $month, $start, $statusOptions, $absenceStatuses, $insights, $statusTotals);
+            return $this->exportCsv($rows, $month, $start, $statusOptions, $absenceStatuses, $insights, $statusTotals, $dailyRows);
         }
 
         return view('recap.monthly', [
@@ -135,14 +166,15 @@ class MonthlyRecapController extends Controller
             'bidangOptions' => AttendanceMeta::bidang(),
             'insights' => $insights,
             'statusTotals' => $statusTotals,
+            'dailyRows' => $dailyRows,
         ]);
     }
 
-    private function exportCsv($rows, string $month, CarbonImmutable $start, array $statusOptions, array $absenceStatuses, array $insights, $statusTotals): StreamedResponse
+    private function exportCsv($rows, string $month, CarbonImmutable $start, array $statusOptions, array $absenceStatuses, array $insights, $statusTotals, $dailyRows): StreamedResponse
     {
         $filename = 'rekap-bulanan-absen-'.$month.'.csv';
 
-        return response()->streamDownload(function () use ($rows, $start, $statusOptions, $absenceStatuses, $insights, $statusTotals): void {
+        return response()->streamDownload(function () use ($rows, $start, $statusOptions, $absenceStatuses, $insights, $statusTotals, $dailyRows): void {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
             fputcsv($handle, ['Rekap Bulanan Absensi Apel Pagi BPAD Provinsi NTT']);
@@ -170,6 +202,28 @@ class MonthlyRecapController extends Controller
                     $row['absence_total'],
                 ]);
             }
+            fputcsv($handle, []);
+            fputcsv($handle, ['REKAP PER TANGGAL']);
+            fputcsv($handle, [
+                'Tanggal',
+                'Jumlah Pegawai',
+                ...array_map(fn ($status) => $statusOptions[$status], $absenceStatuses),
+                'Total Keterangan',
+            ]);
+            foreach ($dailyRows as $daily) {
+                fputcsv($handle, [
+                    $daily['date'],
+                    $daily['employees'],
+                    ...array_values($daily['counts']),
+                    $daily['absence_total'],
+                ]);
+            }
+            fputcsv($handle, [
+                'Total',
+                '',
+                ...array_map(fn ($status) => $dailyRows->sum(fn ($daily) => $daily['counts'][$status]), $absenceStatuses),
+                $dailyRows->sum('absence_total'),
+            ]);
             fputcsv($handle, []);
             fputcsv($handle, ['DATA STATUS SELURUH PEGAWAI']);
             fputcsv($handle, [

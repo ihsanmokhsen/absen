@@ -194,6 +194,51 @@
         </div>
     </section>
 
+    <section class="mb-4">
+        <div class="fw-bold mb-2">Rekap per Tanggal</div>
+        @if ($dailyRows->isEmpty())
+            <div class="text-secondary small">Belum ada tanggal yang lengkap pada bulan ini.</div>
+        @else
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle text-center report-table daily-recap-table mb-0">
+                    <thead>
+                        <tr>
+                            <th class="text-start">Tanggal</th>
+                            <th>Jumlah Pegawai</th>
+                            @foreach ($absenceStatuses as $status)
+                                <th>{{ $statusOptions[$status] }}</th>
+                            @endforeach
+                            <th>Total Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($dailyRows as $daily)
+                            <tr>
+                                <td class="text-start text-nowrap">{{ $daily['label'] }}</td>
+                                <td class="fw-semibold">{{ $daily['employees'] }}</td>
+                                @foreach ($absenceStatuses as $status)
+                                    <td class="{{ $daily['counts'][$status] === 0 ? 'text-secondary' : 'fw-semibold' }}">{{ $daily['counts'][$status] }}</td>
+                                @endforeach
+                                <td class="fw-bold">{{ $daily['absence_total'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light fw-bold">
+                            <td class="text-start">Total</td>
+                            <td>-</td>
+                            @foreach ($absenceStatuses as $status)
+                                <td>{{ $dailyRows->sum(fn ($daily) => $daily['counts'][$status]) }}</td>
+                            @endforeach
+                            <td>{{ $dailyRows->sum('absence_total') }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <div class="small text-secondary mt-1">Total Keterangan = jumlah pegawai yang tidak hadir apel (Cuti, Izin, Sakit, Tugas, Tubel, Tanpa Berita) pada tanggal itu.</div>
+        @endif
+    </section>
+
     <div class="fw-bold mb-2">Data Status Seluruh Pegawai</div>
 
     <div class="table-responsive">
