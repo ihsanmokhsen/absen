@@ -113,19 +113,12 @@
         }
 
         .admin-submit-all {
-            position: sticky;
-            bottom: 0.75rem;
-            z-index: 20;
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
+            justify-content: flex-end;
+            gap: 0.5rem;
             margin: 0 0 1.5rem;
-            padding: 1rem;
-            border: 2px solid var(--bpad-blue);
-            border-radius: 0.5rem;
-            background: rgba(255, 255, 255, 0.98);
-            box-shadow: 0 0.5rem 1.5rem rgba(11, 47, 95, 0.18);
         }
 
         .report-header {
@@ -358,24 +351,127 @@
             display: none;
         }
 
-        @media (max-width: 575.98px) {
-            .admin-submit-all {
-                align-items: stretch;
-                flex-direction: column;
-                bottom: 0.35rem;
+        .employee-name-main {
+            color: #182230;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .employee-name-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35rem;
+            margin-top: 0.15rem;
+            color: #64748b;
+            font-size: 0.8rem;
+            line-height: 1.3;
+        }
+
+        .employee-badge-pppk {
+            border: 1px solid #c7d2e0;
+            border-radius: 0.25rem;
+            background: #fff;
+            color: #16345c;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            padding: 0.05rem 0.35rem;
+        }
+
+        .attendance-status-col {
+            min-width: 420px;
+        }
+
+        @media (max-width: 767.98px) {
+            /* Tabel input absensi menjadi kartu bertumpuk di HP. */
+            .attendance-table,
+            .attendance-table tbody,
+            .attendance-table tr,
+            .attendance-table td {
+                display: block;
+                width: 100%;
             }
 
-            .quick-attendance-row {
-                grid-template-columns: 1fr;
+            .attendance-table {
+                border: 0;
+            }
+
+            .attendance-table thead {
+                display: none;
+            }
+
+            .attendance-table tr.attendance-status-row {
+                border: 1px solid var(--bpad-border);
+                border-left: 5px solid var(--row-accent);
+                border-radius: 0.5rem;
+                background: var(--row-bg);
+                margin-bottom: 0.6rem;
+                padding: 0.7rem 0.75rem;
+            }
+
+            .attendance-table tr.attendance-status-row > td,
+            .attendance-table tr.attendance-status-row > td:first-child {
+                border: 0;
+                background: transparent;
+                padding: 0;
+            }
+
+            .attendance-name-cell {
+                display: flex !important;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 0.5rem;
+                margin-bottom: 0.6rem;
+            }
+
+            .attendance-name-cell .selected-status-line {
+                flex-shrink: 0;
+                margin-top: 0;
+            }
+
+            .quick-attendance-row .attendance-name-cell {
+                margin-bottom: 0;
+            }
+
+            .attendance-status-col {
+                min-width: 0;
             }
 
             .status-button-group {
-                justify-content: flex-start;
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 0.35rem;
             }
 
             .status-choice {
-                flex: 1 1 calc(33.333% - 0.35rem);
+                padding: 0.5rem 0.2rem;
+                font-size: 0.82rem;
                 text-align: center;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            /* Label "Tanpa Berita" lebih panjang, beri dua kolom. */
+            .status-choice.status-terlambat {
+                grid-column: span 2;
+            }
+
+            /* Warna tombol dan pill status sudah menunjukkan pilihan; label "Dipilih" disembunyikan agar tidak terpotong. */
+            .btn-check:checked + .status-choice::after {
+                display: none;
+            }
+
+            .btn-check:checked + .status-choice {
+                font-weight: 800;
+            }
+        }
+
+        /* Di bawah 992px kolom nama terlalu sempit di samping tombol status, jadi baris dibuat bertumpuk. */
+        @media (max-width: 991.98px) {
+            .quick-attendance-row {
+                grid-template-columns: 1fr;
             }
         }
 
@@ -470,9 +566,11 @@
                     <li class="nav-item"><a class="nav-link {{ request()->routeIs('attendance.*') ? 'active' : '' }}" href="{{ route('attendance.index') }}">Input Absensi</a></li>
                     <li class="nav-item"><a class="nav-link {{ request()->routeIs('submissions.*') ? 'active' : '' }}" href="{{ route('submissions.index') }}">Status Submit</a></li>
                     @if (auth()->user()->isAdmin())
+                        <li class="nav-item"><a class="nav-link {{ request()->routeIs('apel-report.*') ? 'active' : '' }}" href="{{ route('apel-report.index') }}">Laporan Apel</a></li>
                         <li class="nav-item"><a class="nav-link {{ request()->routeIs('recap.*') ? 'active' : '' }}" href="{{ route('recap.index') }}">Rekap Harian</a></li>
                         <li class="nav-item"><a class="nav-link {{ request()->routeIs('monthly-recap.*') ? 'active' : '' }}" href="{{ route('monthly-recap.index') }}">Rekap Bulanan</a></li>
                         <li class="nav-item"><a class="nav-link {{ request()->routeIs('employees.*') ? 'active' : '' }}" href="{{ route('employees.index') }}">Pegawai</a></li>
+                        <li class="nav-item"><a class="nav-link {{ request()->routeIs('accounts.*') ? 'active' : '' }}" href="{{ route('accounts.index') }}">Akun</a></li>
                     @endif
                 </ul>
                 <div class="d-flex align-items-center gap-3">

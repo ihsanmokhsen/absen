@@ -27,11 +27,13 @@ class MonthlyRecapController extends Controller
         $statusOptions = AttendanceMeta::statuses();
         $absenceStatuses = AttendanceMeta::absenceStatusKeys();
 
+        $requiredBidang = AttendanceMeta::requiredBidang();
         $completeDates = AttendanceSubmission::query()
             ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
+            ->whereIn('bidang', $requiredBidang)
             ->select('attendance_date')
             ->groupBy('attendance_date')
-            ->havingRaw('COUNT(DISTINCT bidang) = ?', [count(AttendanceMeta::bidang())])
+            ->havingRaw('COUNT(DISTINCT bidang) = ?', [count($requiredBidang)])
             ->pluck('attendance_date')
             ->map(fn ($date) => $date->toDateString());
         $submissions = AttendanceSubmission::query()

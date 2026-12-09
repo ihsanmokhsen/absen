@@ -32,6 +32,23 @@ class Employee extends Model
         return $this->name.($this->is_pppk ? ' (PPPK)' : '');
     }
 
+    /**
+     * Pisahkan nama dan gelar belakang untuk tampilan, misalnya
+     * "Johny Ericson Ataupah, SP., MM" menjadi nama "Johny Ericson Ataupah" dan gelar "SP., MM".
+     *
+     * @return array{name: string, title: string|null}
+     */
+    public function nameParts(): array
+    {
+        $parts = explode(',', $this->name, 2);
+        $title = isset($parts[1]) ? trim($parts[1]) : '';
+
+        return [
+            'name' => trim($parts[0]),
+            'title' => $title !== '' ? $title : null,
+        ];
+    }
+
     public function attendanceRecords(): HasMany
     {
         return $this->hasMany(AttendanceRecord::class);

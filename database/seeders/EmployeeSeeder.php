@@ -12,6 +12,14 @@ class EmployeeSeeder extends Seeder
      */
     public function run(): void
     {
+        // Data awal hanya diisi saat tabel pegawai masih kosong. Jika dijalankan ulang,
+        // pegawai yang ditambah, dinonaktifkan, atau diurutkan admin tidak boleh tertimpa.
+        if (Employee::query()->exists()) {
+            $this->command?->info('Data pegawai sudah ada, EmployeeSeeder dilewati.');
+
+            return;
+        }
+
         $employeesByBidang = [
             'SEKRETARIAT' => [
                 'Johny Ericson Ataupah, SP., MM',
@@ -153,7 +161,6 @@ class EmployeeSeeder extends Seeder
             ],
         ];
 
-        $activeNames = [];
         $sortOrder = 1;
         $pppkRanges = [
             [26, 51],
@@ -165,7 +172,6 @@ class EmployeeSeeder extends Seeder
 
         foreach ($employeesByBidang as $bidang => $names) {
             foreach ($names as $name) {
-                $activeNames[] = $name;
                 $isPppk = collect($pppkRanges)
                     ->contains(fn (array $range) => $sortOrder >= $range[0] && $sortOrder <= $range[1]);
 
@@ -185,7 +191,5 @@ class EmployeeSeeder extends Seeder
                 $sortOrder++;
             }
         }
-
-        Employee::whereNotIn('name', $activeNames)->update(['is_active' => false]);
     }
 }

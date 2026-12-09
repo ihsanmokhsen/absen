@@ -17,12 +17,13 @@ class RecapController extends Controller
             'date' => ['nullable', 'date'],
         ]);
 
-        $date = AttendanceMeta::resolveActiveDate($request, $validated['date'] ?? null);
+        $date = AttendanceMeta::viewDate($request, $validated['date'] ?? null);
         $counts = array_fill_keys(AttendanceMeta::statusKeys(), 0);
+        // Record yang sudah tersimpan selalu dihitung, walaupun pegawainya kini nonaktif atau pindah bidang,
+        // agar rekap tanggal lalu tidak berubah.
         $recordCounts = AttendanceRecord::query()
             ->selectRaw('status, COUNT(*) as total')
             ->whereDate('attendance_date', $date)
-            ->whereHas('employee', fn ($query) => $query->active())
             ->groupBy('status')
             ->pluck('total', 'status');
 
@@ -30,14 +31,22 @@ class RecapController extends Controller
             $counts[$status] = (int) $total;
         }
 
-        $totalActive = Employee::active()->count();
-        $hadir = $counts['HADIR'];
-        $kurang = max($totalActive - $hadir, 0);
         $submissions = AttendanceSubmission::query()
             ->whereDate('attendance_date', $date)
             ->get()
             ->keyBy('bidang');
-        $allSubmitted = $submissions->count() === count(AttendanceMeta::bidang());
+        $recordedEmployeeIds = AttendanceRecord::query()
+            ->whereDate('attendance_date', $date)
+            ->pluck('employee_id');
+        // Jumlah = pegawai yang sudah tercatat pada tanggal ini + pegawai aktif di bidang yang belum submit.
+        // Pegawai yang baru ditambahkan setelah bidangnya submit tidak ikut menambah jumlah tanggal itu.
+        $totalActive = $recordedEmployeeIds->count() + Employee::active()
+            ->whereNotIn('id', $recordedEmployeeIds)
+            ->whereNotIn('bidang', $submissions->keys())
+            ->count();
+        $hadir = $counts['HADIR'];
+        $kurang = max($totalActive - $hadir, 0);
+        $allSubmitted = AttendanceMeta::missingBidang($date) === [];
         $details = collect(AttendanceMeta::absenceStatusKeys())
             ->map(fn ($status) => [
                 'label' => AttendanceMeta::statuses()[$status],
@@ -52,7 +61,6 @@ class RecapController extends Controller
             ->select('attendance_records.*')
             ->whereDate('attendance_records.attendance_date', $date)
             ->where('attendance_records.status', '!=', 'HADIR')
-            ->where('employees.is_active', true)
             ->orderByRaw('employees.sort_order is null')
             ->orderBy('employees.sort_order')
             ->orderBy('employees.name')

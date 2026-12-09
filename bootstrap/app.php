@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountCanLogin;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'admin' => EnsureAdmin::class,
+            'can-login' => EnsureAccountCanLogin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

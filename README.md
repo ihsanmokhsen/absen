@@ -82,7 +82,7 @@ http://127.0.0.1:8000
 
 ```
 
-Akun bidang hanya dapat mengisi absensi bidangnya masing-masing. Setelah bidang submit untuk satu tanggal, koreksi hanya dapat dilakukan oleh akun `bpad`. Akun `bpad` dapat mengakses semua bidang, rekap, dan data pegawai. Segera ubah password setiap akun melalui tombol **Ganti Password** di navigasi setelah aplikasi dipasang di server produksi. Login dikunci sementara selama 1 menit setelah 5 kali salah password.
+Secara bawaan hanya akun admin utama `bpad` yang bisa login (`BIDANG_LOGIN_ENABLED=false` di `.env`). Akun bidang tetap tersimpan dan bisa diaktifkan lagi dengan `BIDANG_LOGIN_ENABLED=true`, lalu jalankan `php artisan config:clear`. Jika diaktifkan, akun bidang hanya dapat mengisi absensi bidangnya masing-masing. Setelah bidang submit untuk satu tanggal, koreksi hanya dapat dilakukan oleh akun `bpad`. Akun `bpad` dapat mengakses semua bidang, rekap, dan data pegawai. Segera ubah password setiap akun melalui tombol **Ganti Password** di navigasi setelah aplikasi dipasang di server produksi. Login dikunci sementara selama 1 menit setelah 5 kali salah password.
 
 ## Panduan Hosting ke VPS aaPanel/Nginx
 

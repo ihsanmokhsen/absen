@@ -18,7 +18,7 @@ class AttendanceController extends Controller
     public function index(Request $request): View
     {
         $validated = $request->validate([
-            'date' => ['nullable', 'date'],
+            'date' => ['nullable', 'date', AttendanceMeta::notFutureRule()],
             'bidang' => ['nullable', Rule::in(AttendanceMeta::bidang())],
         ]);
 
@@ -59,13 +59,14 @@ class AttendanceController extends Controller
             'records' => $records,
             'submission' => $submission,
             'isAdminView' => $user->isAdmin(),
+            'pastIncompleteBidang' => AttendanceMeta::pastIncompleteBidang($date),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'attendance_date' => ['required', 'date'],
+            'attendance_date' => ['required', 'date', AttendanceMeta::notFutureRule()],
             'bidang' => ['required', Rule::in(AttendanceMeta::bidang())],
             'status' => ['required', 'array'],
             'status.*' => ['required', Rule::in(AttendanceMeta::statusKeys())],
@@ -151,7 +152,7 @@ class AttendanceController extends Controller
         abort_unless($request->user()->isAdmin(), 403, 'Aksi ini hanya untuk admin BPAD.');
 
         $validated = $request->validate([
-            'attendance_date' => ['required', 'date'],
+            'attendance_date' => ['required', 'date', AttendanceMeta::notFutureRule()],
             'status' => ['required', 'array'],
             'status.*' => ['required', Rule::in(AttendanceMeta::statusKeys())],
         ]);

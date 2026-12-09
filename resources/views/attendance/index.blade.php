@@ -10,7 +10,7 @@
     </div>
     <form class="row g-2 no-print" method="GET" action="{{ route('attendance.index') }}">
         <div class="col-auto">
-            <input class="form-control" type="date" name="date" value="{{ $date }}">
+            <input class="form-control" type="date" name="date" value="{{ $date }}" max="{{ \App\Support\AttendanceMeta::defaultDate() }}">
         </div>
         @if ($isAdminView)
             <div class="col-auto">
@@ -34,6 +34,8 @@
         Gunakan pencarian nama di dashboard kalau ingin input lebih cepat.
     </div>
 </div>
+
+@include('partials.past-incomplete-warning')
 
 @if ($submission)
     <div class="alert alert-info no-print">
@@ -61,11 +63,11 @@
                 @endunless
             </div>
             <div class="table-responsive">
-                <table class="table table-bordered align-middle mb-0">
+                <table class="table table-bordered align-middle mb-0 attendance-table">
                     <thead>
                         <tr>
                             <th>Nama Pegawai</th>
-                            <th style="min-width: 420px;">Status</th>
+                            <th class="attendance-status-col">Status</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -73,10 +75,8 @@
                             @php($record = $records->get($employee->id))
                             @php($selectedStatus = old('status.'.$employee->id, $record?->status ?? 'HADIR'))
                             <tr class="attendance-status-row" data-selected-status="{{ $selectedStatus }}">
-                                <td>
-                                    <div class="fw-semibold">
-                                        {{ $employee->displayName() }}
-                                    </div>
+                                <td class="attendance-name-cell">
+                                    @include('partials.employee-name', ['employee' => $employee])
                                     <div class="selected-status-line" data-current-status>Status: {{ $statusOptions[$selectedStatus] ?? 'Hadir' }}</div>
                                 </td>
                                 <td>

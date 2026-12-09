@@ -84,4 +84,51 @@ class AccountSecurityTest extends TestCase
     {
         $this->get(route('password.edit'))->assertRedirect(route('login'));
     }
+
+    public function test_admin_can_reset_bidang_password_and_kick_its_sessions(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $bidang = User::factory()->create(['is_admin' => false, 'bidang' => 'ASET 1', 'username' => 'aset1', 'password' => 'aset1']);
+        \Illuminate\Support\Facades\DB::table('sessions')->insert([
+            'id' => 'sesi-aset1', 'user_id' => $bidang->id, 'payload' => '', 'last_activity' => time(),
+        ]);
+        config(['session.driver' => 'database']);
+
+        $this->actingAs($admin)->get(route('accounts.index'))
+            ->assertOk()
+            ->assertSee('aset1')
+            ->assertSee('Reset Password');
+
+        $this->actingAs($admin)
+            ->put(route('accounts.reset-password', $bidang), [
+                'password' => 'AsetSatu2026',
+                'password_confirmation' => 'AsetSatu2026',
+            ])
+            ->assertRedirect(route('accounts.index'))
+            ->assertSessionHas('success');
+
+        $this->assertTrue(Hash::check('AsetSatu2026', $bidang->fresh()->password));
+        $this->assertDatabaseMissing('sessions', ['id' => 'sesi-aset1']);
+    }
+
+    public function test_reset_password_validation_and_access(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true, 'password' => 'bpad1']);
+        $bidang = User::factory()->create(['is_admin' => false, 'bidang' => 'ASET 1', 'password' => 'aset1']);
+
+        $this->actingAs($admin)
+            ->put(route('accounts.reset-password', $bidang), ['password' => 'pendek', 'password_confirmation' => 'pendek'])
+            ->assertSessionHasErrorsIn('reset_'.$bidang->id, 'password');
+
+        $this->actingAs($admin)
+            ->put(route('accounts.reset-password', $admin), ['password' => 'AdminBaru2026', 'password_confirmation' => 'AdminBaru2026'])
+            ->assertSessionHasErrors('password');
+        $this->assertTrue(Hash::check('bpad1', $admin->fresh()->password));
+
+        $this->actingAs($bidang)->get(route('accounts.index'))->assertForbidden();
+        $this->actingAs($bidang)
+            ->put(route('accounts.reset-password', $admin), ['password' => 'Bobol12345', 'password_confirmation' => 'Bobol12345'])
+            ->assertForbidden();
+        $this->assertTrue(Hash::check('aset1', $bidang->fresh()->password));
+    }
 }

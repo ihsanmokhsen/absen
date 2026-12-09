@@ -65,19 +65,25 @@ class AdminUserSeeder extends Seeder
         ];
 
         foreach ($users as $user) {
-            $model = User::query()
+            $exists = User::query()
                 ->where('username', $user['username'])
                 ->orWhere('email', $user['email'])
-                ->first() ?? new User();
+                ->exists();
 
-            $model->fill([
+            // Akun yang sudah ada tidak disentuh, supaya password yang sudah diganti
+            // tidak kembali ke default saat seeder dijalankan ulang.
+            if ($exists) {
+                continue;
+            }
+
+            User::create([
                 'name' => $user['name'],
                 'username' => $user['username'],
                 'email' => $user['email'],
                 'password' => Hash::make($user['password']),
                 'is_admin' => $user['is_admin'],
                 'bidang' => $user['bidang'],
-            ])->save();
+            ]);
         }
     }
 }

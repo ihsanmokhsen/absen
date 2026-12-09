@@ -48,6 +48,15 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($throttleKey);
+
+        if (! $request->user()->canLogin()) {
+            Auth::logout();
+
+            return back()
+                ->withErrors(['login' => 'Akun bidang sedang dinonaktifkan. Silakan login dengan akun bpad.'])
+                ->onlyInput('login');
+        }
+
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));

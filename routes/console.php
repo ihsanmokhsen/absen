@@ -13,11 +13,16 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Artisan::command('attendance:purge-incomplete', function (): void {
+    // Bidang tanpa pegawai aktif tidak wajib submit, jadi tidak membuat satu tanggal dianggap tidak lengkap.
+    $requiredBidang = AttendanceMeta::requiredBidang();
     $incompleteDates = AttendanceSubmission::query()
         ->whereDate('attendance_date', '<', AttendanceMeta::defaultDate())
         ->select('attendance_date')
         ->groupBy('attendance_date')
-        ->havingRaw('COUNT(DISTINCT bidang) < ?', [count(AttendanceMeta::bidang())])
+        ->havingRaw(
+            'COUNT(DISTINCT CASE WHEN bidang IN ('.implode(',', array_fill(0, max(count($requiredBidang), 1), '?')).') THEN bidang END) < ?',
+            [...($requiredBidang ?: ['']), count($requiredBidang)],
+        )
         ->pluck('attendance_date')
         ->map(fn ($date) => $date->toDateString());
 
@@ -40,7 +45,7 @@ Artisan::command('attendance:purge-incomplete', function (): void {
         $deleted['records'],
         $deleted['submissions'],
     ));
-})->purpose('Hapus seluruh absensi hari sebelumnya yang tidak lengkap 5 bidang');
+})->purpose('Hapus seluruh absensi hari sebelumnya yang tidak lengkap semua bidang');
 
 Schedule::command('attendance:purge-incomplete')
     ->dailyAt('00:05')

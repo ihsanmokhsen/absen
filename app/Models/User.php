@@ -53,7 +53,12 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->is_admin;
+        return (bool) $this->is_admin;
+    }
+
+    public function canLogin(): bool
+    {
+        return $this->isAdmin() || config('absensi.bidang_login_enabled');
     }
 
     public function canAccessBidang(string $bidang): bool

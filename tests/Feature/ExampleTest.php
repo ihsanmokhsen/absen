@@ -284,6 +284,12 @@ class ExampleTest extends TestCase
             'bidang' => 'SEKRETARIAT',
             'is_active' => true,
         ]);
+        // Bidang lain yang punya pegawai aktif tetapi belum submit.
+        Employee::create([
+            'name' => 'Pegawai Bidang Belum Submit',
+            'bidang' => 'PENDAPATAN 1',
+            'is_active' => true,
+        ]);
         $employee->attendanceRecords()->create([
             'attendance_date' => '2026-07-05',
             'status' => 'HADIR',
@@ -470,7 +476,7 @@ class ExampleTest extends TestCase
             ->get(route('dashboard', ['date' => $date]))
             ->assertOk()
             ->assertSee('Submit Semua Bidang')
-            ->assertDontSee('Submit SEKRETARIAT')
+            ->assertSee('Submit SEKRETARIAT')
             ->assertSee('Konfirmasi Submit Semua Bidang');
 
         $this->actingAs($user)

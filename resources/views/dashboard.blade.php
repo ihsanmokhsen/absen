@@ -18,10 +18,12 @@
         @endunless
     </div>
     <form class="d-flex flex-column flex-sm-row gap-2 no-print" method="GET" action="{{ route('dashboard') }}" id="activeDateForm">
-        <input class="form-control" type="date" name="date" value="{{ $date }}" onchange="this.form.submit()" aria-label="Tanggal aktif">
+        <input class="form-control" type="date" name="date" value="{{ $date }}" max="{{ \App\Support\AttendanceMeta::defaultDate() }}" onchange="this.form.submit()" aria-label="Tanggal aktif">
         <div class="small text-secondary align-self-sm-center text-nowrap">Otomatis diterapkan</div>
     </form>
 </div>
+
+@include('partials.past-incomplete-warning')
 
 <section class="stat-card p-3 mb-4" id="liveDailyRecap">
     <div class="d-flex flex-column flex-lg-row justify-content-between gap-2 mb-3">
@@ -32,10 +34,10 @@
             </div>
             <div class="text-secondary">Apel Pagi Hari/Tanggal: {{ $formattedDate }}</div>
             @php
-                $submittedCount = $submissions->count();
                 $bidangCount = count($bidangOptions);
+                $submittedCount = $bidangCount - count($missingBidang);
             @endphp
-            @if ($submittedCount < $bidangCount)
+            @if ($missingBidang !== [])
                 <div class="small text-warning-emphasis mt-1" data-submit-progress>
                     {{ $submittedCount }} dari {{ $bidangCount }} bidang sudah submit. Angka untuk bidang yang belum submit masih pratinjau dari pilihan di form dan belum tersimpan.
                 </div>
@@ -44,7 +46,10 @@
             @endif
         </div>
         @if ($isAdminView)
-            <a class="btn btn-sm btn-outline-primary align-self-start no-print" href="{{ route('recap.index', ['date' => $date]) }}">Buka Rekap Cetak</a>
+            <div class="d-flex flex-wrap gap-2 align-self-start no-print">
+                <a class="btn btn-sm btn-primary" href="{{ route('apel-report.index', ['date' => $date]) }}">Laporan Apel</a>
+                <a class="btn btn-sm btn-outline-primary" href="{{ route('recap.index', ['date' => $date]) }}">Buka Rekap Cetak</a>
+            </div>
         @endif
     </div>
 
@@ -175,10 +180,8 @@
                         @php($record = $sectionRecords->get($employee->id))
                         @php($selectedStatus = old('status.'.$employee->id, $record?->status ?? 'HADIR'))
                         <div class="quick-attendance-row attendance-status-row" data-name="{{ \Illuminate\Support\Str::lower($employee->displayName()) }}" data-label="{{ $employee->displayName() }}" data-search="{{ \Illuminate\Support\Str::lower($employee->displayName()) }}" data-selected-status="{{ $selectedStatus }}">
-                            <div>
-                                <div class="fw-semibold">
-                                    {{ $employee->displayName() }}
-                                </div>
+                            <div class="attendance-name-cell">
+                                @include('partials.employee-name', ['employee' => $employee])
                                 <div class="selected-status-line" data-current-status>Status: {{ $statusOptions[$selectedStatus] ?? 'Hadir' }}</div>
                             </div>
                             <div class="status-button-group" data-original-status="{{ $record?->status ?? 'HADIR' }}">
@@ -195,19 +198,19 @@
 
                 <div class="sticky-submit-bar d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 no-print {{ $isAdminView ? 'admin-section-actions' : '' }}">
                     <div class="d-flex flex-wrap gap-2" data-summary-sticky aria-live="polite"></div>
-                    @unless ($isAdminView)
-                        <div class="d-flex justify-content-end gap-2">
-                            @if ($sectionLocked)
-                                <button class="btn btn-primary" type="button" disabled>Sudah Submit</button>
-                            @else
-                                <button class="btn btn-primary" type="submit">Submit {{ $sectionBidang }}</button>
-                            @endif
-                        </div>
-                    @endunless
+                    <div class="d-flex justify-content-end gap-2">
+                        @if ($sectionLocked)
+                            <button class="btn btn-primary" type="button" disabled>Sudah Submit</button>
+                        @elseif ($isAdminView)
+                            {{-- Admin menyimpan satu bidang saja tanpa ikut menandai bidang lain sudah submit. --}}
+                            <button class="btn btn-outline-primary" type="submit">{{ $sectionSubmission ? 'Simpan Koreksi' : 'Submit' }} {{ $sectionBidang }}</button>
+                        @else
+                            <button class="btn btn-primary" type="submit">Submit {{ $sectionBidang }}</button>
+                        @endif
+                    </div>
                 </div>
             </form>
 
-            @unless ($isAdminView)
             <div class="modal fade" id="{{ $sectionKey }}-modal" tabindex="-1" aria-labelledby="{{ $sectionKey }}-title" aria-hidden="true">
                 <div class="modal-dialog">
                     <div class="modal-content">
@@ -226,7 +229,6 @@
                     </div>
                 </div>
             </div>
-            @endunless
         @endif
         </div>
     </section>
@@ -237,11 +239,8 @@
         @csrf
         <input type="hidden" name="attendance_date" value="{{ $date }}">
         <div data-all-status-inputs></div>
-        <div>
-            <div class="fw-bold">Submit Absensi Seluruh Bidang</div>
-            <div class="small text-secondary">Satu tombol untuk menyimpan dan menandai 5 bidang sudah submit.</div>
-        </div>
-        <button class="btn btn-primary btn-lg" type="submit">{{ $submissions->count() > 0 ? 'Update & Submit Semua Bidang' : 'Submit Semua Bidang' }}</button>
+        <span class="small text-secondary">Simpan semua bidang sekaligus</span>
+        <button class="btn btn-sm btn-outline-primary" type="submit">{{ $submissions->count() > 0 ? 'Update & Submit Semua Bidang' : 'Submit Semua Bidang' }}</button>
     </form>
 
     <div class="modal fade" id="submitAllConfirmModal" tabindex="-1" aria-labelledby="submitAllConfirmTitle" aria-hidden="true">
@@ -501,11 +500,6 @@
             });
 
             form.addEventListener('submit', (event) => {
-                if (submitAllForm) {
-                    event.preventDefault();
-                    return;
-                }
-
                 if (form.dataset.confirmed === 'true' || !confirmModal) {
                     return;
                 }

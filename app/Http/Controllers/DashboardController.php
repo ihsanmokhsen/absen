@@ -14,7 +14,7 @@ class DashboardController extends Controller
     public function __invoke(Request $request): View
     {
         $validated = $request->validate([
-            'date' => ['nullable', 'date'],
+            'date' => ['nullable', 'date', AttendanceMeta::notFutureRule()],
         ]);
 
         $date = AttendanceMeta::resolveActiveDate($request, $validated['date'] ?? null);
@@ -79,6 +79,8 @@ class DashboardController extends Controller
             'statusOptions' => AttendanceMeta::statuses(),
             'absenceStatuses' => AttendanceMeta::absenceStatusKeys(),
             'quickSections' => $quickSections,
+            'pastIncompleteBidang' => array_values(array_intersect(AttendanceMeta::pastIncompleteBidang($date), $bidangOptions)),
+            'missingBidang' => array_values(array_intersect(AttendanceMeta::missingBidang($date), $bidangOptions)),
         ]);
     }
 }

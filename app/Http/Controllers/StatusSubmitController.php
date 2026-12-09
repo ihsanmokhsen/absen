@@ -15,7 +15,7 @@ class StatusSubmitController extends Controller
             'date' => ['nullable', 'date'],
         ]);
 
-        $date = AttendanceMeta::resolveActiveDate($request, $validated['date'] ?? null);
+        $date = AttendanceMeta::viewDate($request, $validated['date'] ?? null);
         $bidangOptions = $request->user()->allowedBidang();
         $submissions = AttendanceSubmission::query()
             ->with('submittedBy')

@@ -6,7 +6,7 @@
 <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4 no-print">
     <div>
         <h1 class="h3 page-title mb-1">Rekap Bulanan</h1>
-        <div class="text-secondary">Status pegawai hanya dihitung dari tanggal yang lengkap disubmit oleh 5 bidang.</div>
+        <div class="text-secondary">Status pegawai hanya dihitung dari tanggal yang lengkap disubmit oleh semua bidang.</div>
     </div>
     <form class="d-flex flex-column flex-sm-row gap-2" method="GET" action="{{ route('monthly-recap.index') }}">
         <input class="form-control" type="month" name="month" value="{{ $month }}" aria-label="Bulan rekap">
@@ -18,7 +18,7 @@
 
 @if ($summary['submitted_fields'] === 0)
     <div class="alert alert-warning no-print">
-        Belum ada tanggal dengan submit lengkap 5 bidang pada bulan ini. Laporan masih kosong.
+        Belum ada tanggal dengan submit lengkap semua bidang pada bulan ini. Laporan masih kosong.
     </div>
 @endif
 
@@ -100,7 +100,7 @@
         <div class="d-flex justify-content-between align-items-end gap-2 mb-2">
             <div>
                 <h2 class="h6 fw-bold mb-0">Insight Kehadiran Bulanan</h2>
-                <div class="small text-secondary no-print">Prioritas tindak lanjut berdasarkan tanggal yang lengkap 5 bidang.</div>
+                <div class="small text-secondary no-print">Prioritas tindak lanjut berdasarkan tanggal yang lengkap semua bidang.</div>
             </div>
         </div>
 

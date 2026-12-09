@@ -17,7 +17,7 @@
 
 @unless ($allSubmitted)
     <div class="alert alert-warning no-print">
-        Belum semua bidang submit untuk tanggal ini. Rekap dapat dilihat sementara, tetapi rekap akhir sebaiknya dicetak setelah 5 bidang lengkap.
+        Belum semua bidang submit untuk tanggal ini. Rekap dapat dilihat sementara, tetapi rekap akhir sebaiknya dicetak setelah semua bidang lengkap.
     </div>
 @endunless
 
